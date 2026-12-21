@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from battery_allocation.api.app import create_app
@@ -36,11 +37,33 @@ def test_pipeline_run_api_with_skip_viz():
     assert body["violations"] == []
 
 
-def test_pipeline_run_api_invalid_csv(tmp_path):
+def test_pipeline_run_api_missing_csv():
     client = TestClient(create_app())
-    bad_csv = tmp_path / "missing.csv"
-    response = client.post("/pipeline/run", json={"battery_csv": str(bad_csv)})
+    response = client.post("/pipeline/run", json={"battery_csv": "data/does_not_exist.csv"})
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"battery_csv": "/etc/hostname"},
+        {"vehicle_csv": "../pyproject.toml"},
+        {"output_dir": "/tmp/battery-allocation-escape"},
+        {"output_dir": "../data"},
+    ],
+)
+def test_pipeline_run_api_rejects_paths_outside_project(payload):
+    client = TestClient(create_app())
+    response = client.post("/pipeline/run", json=payload)
+    assert response.status_code == 400
+    assert "must be inside" in response.json()["detail"]
+
+
+def test_summary_endpoints_and_health():
+    client = TestClient(create_app())
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/classifications/summary").json()["total_batteries"] == 200
+    assert client.get("/requests/summary").json()["total_requests"] == 50
 
 
 def test_setup_logging():
