@@ -16,27 +16,48 @@ From `battery-allocation run --sample --skip-viz` on the official dataset (200 p
 
 Live docs: https://siemens-battery-allocation.vercel.app/docs · Method: [docs/METHOD.md](docs/METHOD.md)
 
-## Run locally
+## Architecture
+
+`data/` loads and validates the CSVs, `core/` classifies packs, scores them and allocates, `pipeline/` ties these together and writes exports, and `api/` and `cli/` are thin front ends over the pipeline. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/METHOD.md](docs/METHOD.md).
+
+## Setup
+
+Requires Python 3.11+.
 
 ```bash
-python scripts/install.py
-.venv/bin/battery-allocation run --sample
-.venv/bin/battery-allocation serve   # API on :8000
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 ```
 
-Docker: `docker build -t battery-allocation . && docker run -p 8000:8000 battery-allocation`
+## Usage
 
-## Stack
+```bash
+battery-allocation run --sample          # run the pipeline on the bundled dataset
+battery-allocation run --sample --skip-viz
+battery-allocation serve                 # API on :8000, interactive docs at /docs
+```
 
-Python 3.11+ · FastAPI · Typer · pandas · pytest · Docker
+```bash
+curl -X POST localhost:8000/pipeline/run -H 'content-type: application/json' \
+  -d '{"skip_visualizations": true}'
+```
+
+`POST /pipeline/run` only accepts `battery_csv` / `vehicle_csv` paths inside `data/` and `output_dir` inside `outputs/`; anything else returns 400. Endpoint reference: [docs/API.md](docs/API.md). Settings are read from `BATTERY_ALLOCATION_*` environment variables (see `.env.example`).
 
 ## Tests
 
 ```bash
+ruff check src tests
+mypy
 pytest --cov=battery_allocation
 ```
 
-CI also runs Ruff, mypy --strict, and a pipeline smoke test on 3.11 and 3.12. Local load numbers: [benchmarks/README.md](benchmarks/README.md).
+Tests run offline against the bundled CSVs. CI runs the same checks plus a pipeline smoke test on Python 3.11 and 3.12. Local load numbers: [benchmarks/README.md](benchmarks/README.md).
+
+## Deployment
+
+- Docker: `docker build -t battery-allocation . && docker run -p 8000:8000 battery-allocation`
+- Vercel: the root `app.py` exposes the FastAPI app. Serverless filesystems are generally read-only, so prefer `skip_visualizations` there.
 
 ## License
 

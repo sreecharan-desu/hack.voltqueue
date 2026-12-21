@@ -26,3 +26,4 @@ data/uploads/*
 !data/uploads/.gitkeep
 .vercel
 .env*
+!.env.example

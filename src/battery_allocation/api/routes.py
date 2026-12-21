@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from battery_allocation.config.settings import get_settings
 from battery_allocation.core.classification import classify_fleet
 from battery_allocation.core.twist import from_dict
 from battery_allocation.data.loader import DataLoadError, load_batteries, load_vehicle_requests
@@ -45,6 +46,18 @@ class PipelineResponse(BaseModel):
     violations: list[str] = Field(default_factory=list)
 
 
+def _confined(raw: str | None, base: Path, label: str) -> Path | None:
+    """Resolve a client-supplied path and require it to stay inside ``base``."""
+    if not raw:
+        return None
+    root = base.resolve()
+    path = Path(raw)
+    resolved = (path if path.is_absolute() else root / path).resolve()
+    if not resolved.is_relative_to(root):
+        raise HTTPException(status_code=400, detail=f"{label} must be inside {base.name}/")
+    return resolved
+
+
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse()
@@ -52,12 +65,16 @@ def health() -> HealthResponse:
 
 @router.post("/pipeline/run", response_model=PipelineResponse)
 def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
+    root = get_settings().project_root
+    battery_csv = _confined(body.battery_csv, root / "data", "battery_csv")
+    vehicle_csv = _confined(body.vehicle_csv, root / "data", "vehicle_csv")
+    output_dir = _confined(body.output_dir, root / "outputs", "output_dir")
     twist_ctx = from_dict(body.twist.model_dump()) if body.twist else None
     try:
         result = run_pipeline(
-            battery_csv=Path(body.battery_csv) if body.battery_csv else None,
-            vehicle_csv=Path(body.vehicle_csv) if body.vehicle_csv else None,
-            output_dir=Path(body.output_dir) if body.output_dir else None,
+            battery_csv=battery_csv,
+            vehicle_csv=vehicle_csv,
+            output_dir=output_dir,
             twist=twist_ctx,
             skip_visualizations=body.skip_visualizations,
         )
