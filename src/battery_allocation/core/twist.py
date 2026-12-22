@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from battery_allocation.core.models import Battery, VehicleRequest
+from battery_allocation.core.classification import classify_battery
+from battery_allocation.core.models import Battery, BatteryCategory, VehicleRequest
 
 
 @dataclass
@@ -37,6 +38,10 @@ def apply_twist_filters(
     if twist.max_temperature_c is not None:
         filtered_batteries = [
             b for b in filtered_batteries if b.temperature_c <= twist.max_temperature_c
+        ]
+    if twist.exclude_degraded:
+        filtered_batteries = [
+            b for b in filtered_batteries if classify_battery(b).category != BatteryCategory.DEGRADED_USABLE
         ]
     return filtered_batteries, list(requests)
 

@@ -71,3 +71,29 @@ def test_setup_logging():
 
     setup_logging("DEBUG", "json")
     setup_logging("INFO", "text")
+
+
+def test_exclude_degraded_twist_drops_degraded_batteries(sample_battery: Battery):
+    degraded = Battery(**{**sample_battery.__dict__, "battery_id": "BAT-DEG", "state_of_health_percent": 65.0})
+    # SOH 65 is above the unsafe floor (60) but below the degraded threshold (70).
+    filtered, _ = apply_twist_filters(TwistContext(exclude_degraded=True), [sample_battery, degraded], [])
+    assert [b.battery_id for b in filtered] == ["BAT-TEST"]
+
+
+def test_pipeline_run_api_rejects_null_byte_path():
+    client = TestClient(create_app())
+    response = client.post("/pipeline/run", json={"battery_csv": "data/a\u0000b.csv"})
+    assert response.status_code == 400
+
+
+def test_loader_rejects_duplicate_ids(tmp_path, project_root):
+    import pandas as pd
+
+    from battery_allocation.data.loader import DataLoadError, load_batteries
+
+    df = pd.read_csv(project_root / "data" / "Problem_1_Battery_Fleet_200_Packs.csv").head(3)
+    df.loc[1, "battery_id"] = df.loc[0, "battery_id"]
+    path = tmp_path / "dup_battery.csv"
+    df.to_csv(path, index=False)
+    with pytest.raises(DataLoadError, match="Duplicate battery_id"):
+        load_batteries(path)
