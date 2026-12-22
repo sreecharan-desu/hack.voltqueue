@@ -41,6 +41,18 @@ def _validate_columns(df: pd.DataFrame, required: list[str], path: Path) -> None
         raise DataLoadError(f"Missing columns in {path.name}: {missing}")
 
 
+def _reject_duplicates(ids: list[str], column: str, path: Path) -> None:
+    seen: set[str] = set()
+    dupes_set: set[str] = set()
+    for i in ids:
+        if i in seen:
+            dupes_set.add(i)
+        seen.add(i)
+    dupes = sorted(dupes_set)
+    if dupes:
+        raise DataLoadError(f"Duplicate {column} values in {path.name}: {dupes}")
+
+
 def load_batteries(
     path: Path | None = None,
     *,
@@ -79,6 +91,7 @@ def load_batteries(
             )
         )
 
+    _reject_duplicates([b.battery_id for b in batteries], "battery_id", data_path)
     logger.info("Loaded %d batteries from %s", len(batteries), data_path)
     return batteries
 
@@ -116,6 +129,7 @@ def load_vehicle_requests(
             )
         )
 
+    _reject_duplicates([r.request_id for r in requests], "request_id", data_path)
     logger.info("Loaded %d vehicle requests from %s", len(requests), data_path)
     return requests
 

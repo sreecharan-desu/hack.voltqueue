@@ -52,7 +52,10 @@ def _confined(raw: str | None, base: Path, label: str) -> Path | None:
         return None
     root = base.resolve()
     path = Path(raw)
-    resolved = (path if path.is_absolute() else root / path).resolve()
+    try:
+        resolved = (path if path.is_absolute() else root / path).resolve()
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=f"{label} is not a valid path") from exc
     if not resolved.is_relative_to(root):
         raise HTTPException(status_code=400, detail=f"{label} must be inside {base.name}/")
     return resolved
