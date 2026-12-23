@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.matplotlib/
+*.egg-info/
+.DS_Store
+dist/
+build/
+.coverage
+htmlcov/
+
+# Generated outputs (keep directory via .gitkeep)
+outputs/*.csv
+outputs/*.json
+outputs/*.png
+!outputs/.gitkeep
+
+# User config (local paths)
+.battery-allocation.json
+
+# Uploaded data (user files — keep folder)
+data/uploads/*
+!data/uploads/.gitkeep
