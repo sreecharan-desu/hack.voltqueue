@@ -14,7 +14,7 @@ Each battery is assigned **exactly one** category:
 | **Degraded but Usable** | Station `AVAILABLE`, not unsafe, but SOH/resistance/imbalance/cycles exceed degraded thresholds |
 | **Safe and Available** | Station `AVAILABLE` and all parameters within safe limits |
 
-Unsafe batteries are **never** allocated. Allocation fails closed: only an explicitly `AVAILABLE`, safe pack may be assigned.
+Unsafe batteries are **never** allocated. Allocation fails closed: only an explicitly `AVAILABLE`, safe pack may be assigned. A blank or missing CSV `station_status` is loaded as empty, classified as not available, and left unallocated. Charging, maintenance, unavailable, and unknown statuses are treated the same way.
 
 ## Suitability Score (0–100)
 

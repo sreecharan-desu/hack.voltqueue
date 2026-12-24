@@ -23,6 +23,8 @@ BATTERY_COLUMNS = [
     "cell_voltage_imbalance_mV", "max_temperature_last_24h_C",
     "estimated_available_energy_kWh", "station_status",
 ]
+# station_status may be blank or absent; those packs load and stay unallocated.
+REQUIRED_BATTERY_COLUMNS = [c for c in BATTERY_COLUMNS if c != "station_status"]
 
 VEHICLE_COLUMNS = [
     "request_id", "arrival_time", "vehicle_type", "required_range_km",
@@ -62,12 +64,22 @@ def load_batteries(
     data_path = resolve_data_file(settings.project_root, "battery", path, use_sample=use_sample)
 
     df = read_spreadsheet(data_path)
-    _validate_columns(df, BATTERY_COLUMNS, data_path)
+    _validate_columns(df, REQUIRED_BATTERY_COLUMNS, data_path)
+    if "station_status" not in df.columns:
+        df = df.copy()
+        df["station_status"] = ""
 
     batteries: list[Battery] = []
     for idx, row in df.iterrows():
         try:
             row_dict = {str(k): v for k, v in row.to_dict().items()}
+            status = row_dict.get("station_status")
+            try:
+                missing_status = status is None or bool(pd.isna(status))
+            except (TypeError, ValueError):
+                missing_status = False
+            if missing_status:
+                row_dict["station_status"] = ""
             validated = BatteryRow(**row_dict)
         except ValidationError as exc:
             raise DataLoadError(f"Invalid battery row {idx} in {data_path.name}: {exc}") from exc

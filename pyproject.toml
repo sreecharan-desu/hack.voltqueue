@@ -51,8 +51,8 @@ dev = [
 battery-allocation = "battery_allocation.cli.main:run_cli"
 
 [project.urls]
-Documentation = "https://github.com/sreecharan-desu/siemens-battery-allocation#readme"
-Repository = "https://github.com/sreecharan-desu/siemens-battery-allocation"
+Documentation = "https://github.com/sreecharan-desu/voltqueue#readme"
+Repository = "https://github.com/sreecharan-desu/voltqueue"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/battery_allocation"]
