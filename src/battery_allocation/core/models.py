@@ -45,8 +45,17 @@ class Battery:
     station_status: str
 
     @property
+    def normalized_station_status(self) -> str:
+        """Uppercase station status with all whitespace removed."""
+        return "".join(self.station_status.split()).upper()
+
+    @property
     def is_station_available(self) -> bool:
-        return self.station_status.strip().upper() == "AVAILABLE"
+        return self.normalized_station_status == "AVAILABLE"
+
+    @property
+    def is_review_quarantine(self) -> bool:
+        return self.normalized_station_status == "REVIEW/QUARANTINE"
 
 
 @dataclass(frozen=True)

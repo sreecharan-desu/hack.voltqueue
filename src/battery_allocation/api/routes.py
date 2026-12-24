@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -46,19 +47,54 @@ class PipelineResponse(BaseModel):
     violations: list[str] = Field(default_factory=list)
 
 
-def _confined(raw: str | None, base: Path, label: str) -> Path | None:
-    """Resolve a client-supplied path and require it to stay inside ``base``."""
+def _has_symlink_under(path: Path, allowed: Path) -> bool:
+    """Return True if ``path`` or an ancestor down to ``allowed`` is a symlink."""
+    allowed_abs = Path(os.path.abspath(allowed))
+    current = Path(os.path.abspath(path))
+    while True:
+        try:
+            if current.is_symlink():
+                return True
+        except OSError:
+            return True
+        if current == allowed_abs or current.parent == current:
+            return False
+        current = current.parent
+
+
+def _confined(raw: str | None, project_root: Path, allowed_subdir: str, label: str) -> Path | None:
+    """Resolve a client-supplied path and require it to stay inside ``allowed_subdir``.
+
+    Documented API paths are relative to the project root (``data/...``, ``outputs``).
+    Filenames relative to the allowed directory are also accepted. Symlinks are rejected.
+    """
     if not raw:
         return None
-    root = base.resolve()
+    if "\x00" in raw:
+        raise HTTPException(status_code=400, detail=f"{label} is not a valid path")
+
+    allowed_dir = project_root / allowed_subdir
+    allowed = allowed_dir.resolve()
+    allowed_abs = Path(os.path.abspath(allowed_dir))
     path = Path(raw)
-    try:
-        resolved = (path if path.is_absolute() else root / path).resolve()
-    except (ValueError, OSError) as exc:
-        raise HTTPException(status_code=400, detail=f"{label} is not a valid path") from exc
-    if not resolved.is_relative_to(root):
-        raise HTTPException(status_code=400, detail=f"{label} must be inside {base.name}/")
-    return resolved
+    # Documented paths are project-relative (`data/...`); filenames relative to the allowed dir also work.
+    candidates = [path] if path.is_absolute() else [project_root / path, allowed_dir / path]
+
+    for candidate in candidates:
+        unresolved = Path(os.path.abspath(candidate))
+        try:
+            resolved = candidate.resolve()
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=400, detail=f"{label} is not a valid path") from exc
+        under_allowed = unresolved == allowed_abs or unresolved.is_relative_to(allowed_abs)
+        if under_allowed:
+            if _has_symlink_under(unresolved, allowed_dir) or not resolved.is_relative_to(allowed):
+                raise HTTPException(status_code=400, detail=f"{label} must be inside {allowed_subdir}/")
+            return resolved
+        if resolved.is_relative_to(allowed) and not unresolved.is_symlink():
+            return resolved
+
+    raise HTTPException(status_code=400, detail=f"{label} must be inside {allowed_subdir}/")
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -69,9 +105,9 @@ def health() -> HealthResponse:
 @router.post("/pipeline/run", response_model=PipelineResponse)
 def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
     root = get_settings().project_root
-    battery_csv = _confined(body.battery_csv, root / "data", "battery_csv")
-    vehicle_csv = _confined(body.vehicle_csv, root / "data", "vehicle_csv")
-    output_dir = _confined(body.output_dir, root / "outputs", "output_dir")
+    battery_csv = _confined(body.battery_csv, root, "data", "battery_csv")
+    vehicle_csv = _confined(body.vehicle_csv, root, "data", "vehicle_csv")
+    output_dir = _confined(body.output_dir, root, "outputs", "output_dir")
     twist_ctx = from_dict(body.twist.model_dump()) if body.twist else None
     try:
         result = run_pipeline(

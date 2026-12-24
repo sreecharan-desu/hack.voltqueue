@@ -40,6 +40,8 @@ Run full pipeline (classification, allocation, metrics, optional charts).
 
 All fields are optional; defaults resolve from config and project paths.
 
+`battery_csv` and `vehicle_csv` accept the documented project-relative paths above, or filenames relative to `data/`. Resolved paths must stay inside `data/`; symlinks and paths that escape that directory return 400. `output_dir` accepts `outputs` or a path inside `outputs/`.
+
 **Response**
 ```json
 {

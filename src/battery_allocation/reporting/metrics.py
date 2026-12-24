@@ -73,7 +73,7 @@ def compute_metrics(
             continue
         cls = classifications[alloc.battery_id]
         battery = battery_map[alloc.battery_id]
-        if not is_allocatable(cls):
+        if not is_allocatable(cls, battery):
             unsafe_count += 1
         soh_values.append(battery.state_of_health_percent)
         suitability_values.append(cls.suitability_score)
@@ -104,8 +104,23 @@ def verify_allocations(
     battery_map = {b.battery_id: b for b in batteries}
     request_map = {r.request_id: r for r in requests}
     used_batteries: dict[str, str] = {}
+    seen_requests: dict[str, Allocation] = {}
 
     for alloc in allocations:
+        if alloc.request_id in seen_requests:
+            violations.append(f"Request {alloc.request_id} has multiple allocation records")
+        seen_requests[alloc.request_id] = alloc
+
+        if alloc.request_id not in request_map:
+            violations.append(f"Allocation references unknown request {alloc.request_id}")
+
+        if alloc.served and not alloc.battery_id:
+            violations.append(f"Request {alloc.request_id} marked served without a battery")
+        if not alloc.served and alloc.battery_id:
+            violations.append(
+                f"Request {alloc.request_id} marked unserved but assigned battery {alloc.battery_id}"
+            )
+
         if alloc.served and alloc.battery_id:
             if alloc.battery_id in used_batteries:
                 violations.append(
@@ -114,18 +129,38 @@ def verify_allocations(
                 )
             used_batteries[alloc.battery_id] = alloc.request_id
 
-            cls = classifications[alloc.battery_id]
-            if not is_allocatable(cls):
+            battery = battery_map.get(alloc.battery_id)
+            if battery is None:
+                violations.append(
+                    f"Allocation for {alloc.request_id} references unknown battery {alloc.battery_id}"
+                )
+                continue
+
+            cls = classifications.get(alloc.battery_id)
+            if cls is None or not is_allocatable(cls, battery):
                 violations.append(
                     f"Unsafe battery {alloc.battery_id} allocated to {alloc.request_id}"
                 )
+            if not battery.is_station_available:
+                violations.append(
+                    f"Unavailable battery {alloc.battery_id} allocated to {alloc.request_id}"
+                )
 
-            battery = battery_map[alloc.battery_id]
-            request = request_map[alloc.request_id]
+            request = request_map.get(alloc.request_id)
+            if request is None:
+                continue
             if battery.state_of_charge_percent < request.minimum_acceptable_soc_percent:
                 violations.append(
                     f"Battery {alloc.battery_id} SOC below minimum for {alloc.request_id}"
                 )
+            if battery.estimated_available_energy_kwh < request.required_energy_kwh:
+                violations.append(
+                    f"Battery {alloc.battery_id} energy below requirement for {alloc.request_id}"
+                )
+
+    for request in requests:
+        if request.request_id not in seen_requests:
+            violations.append(f"Request {request.request_id} omitted from allocations")
 
     if sum(1 for a in allocations if a.served) > len(requests):
         violations.append("More allocations than vehicle requests")

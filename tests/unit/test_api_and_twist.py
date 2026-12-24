@@ -43,6 +43,59 @@ def test_pipeline_run_api_missing_csv():
     assert response.status_code == 400
 
 
+def test_pipeline_run_api_accepts_documented_data_paths():
+    client = TestClient(create_app())
+    response = client.post(
+        "/pipeline/run",
+        json={
+            "battery_csv": "data/Problem_1_Battery_Fleet_200_Packs.csv",
+            "vehicle_csv": "data/Problem_1_Vehicle_Demand_50_Requests.csv",
+            "output_dir": "outputs",
+            "skip_visualizations": True,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    assert body["violations"] == []
+    assert body["proposed_metrics"]["vehicles_served"] == 36
+    assert body["proposed_metrics"]["unsafe_allocations"] == 0
+    assert all(not path.startswith("outputs/outputs/") for path in body["output_paths"])
+
+
+def test_pipeline_run_api_accepts_filenames_relative_to_data():
+    client = TestClient(create_app())
+    response = client.post(
+        "/pipeline/run",
+        json={
+            "battery_csv": "Problem_1_Battery_Fleet_200_Packs.csv",
+            "vehicle_csv": "Problem_1_Vehicle_Demand_50_Requests.csv",
+            "skip_visualizations": True,
+        },
+    )
+    assert response.status_code == 200
+
+
+def test_pipeline_run_api_rejects_symlink_escape(project_root, tmp_path):
+    target = tmp_path / "outside.csv"
+    target.write_text("battery_id\nBAT-1\n", encoding="utf-8")
+    link = project_root / "data" / "_symlink_escape_regression.csv"
+    try:
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        link.symlink_to(target)
+        client = TestClient(create_app())
+        response = client.post(
+            "/pipeline/run",
+            json={"battery_csv": "data/_symlink_escape_regression.csv", "skip_visualizations": True},
+        )
+        assert response.status_code == 400
+        assert "must be inside" in response.json()["detail"]
+    finally:
+        if link.exists() or link.is_symlink():
+            link.unlink()
+
+
 @pytest.mark.parametrize(
     "payload",
     [

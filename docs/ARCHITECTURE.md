@@ -44,7 +44,7 @@
 2. Classify each battery once.
 3. Run proposed allocation (priority + suitability).
 4. Run baseline allocation (highest SOC first).
-5. Verify constraints (no unsafe use, no duplicates, SOC minimums).
+5. Verify constraints (no unsafe use, no duplicates, SOC minimums, energy eligibility, omitted requests, served-flag consistency, station availability).
 6. Export tables, metrics JSON, and charts.
 
 ## Deployment modes
