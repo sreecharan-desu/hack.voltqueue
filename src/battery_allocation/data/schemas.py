@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
+
+
+def _is_missing_csv_value(value: object) -> bool:
+    """True for pandas/CSV blanks: None, NaN, or pandas NA."""
+    if value is None:
+        return True
+    if isinstance(value, float) and math.isnan(value):
+        return True
+    return type(value).__name__ in {"NAType", "NaTType"}
 
 
 class BatteryRow(BaseModel):
@@ -21,7 +31,15 @@ class BatteryRow(BaseModel):
     cell_voltage_imbalance_mV: float = Field(ge=0)
     max_temperature_last_24h_C: float
     estimated_available_energy_kWh: float = Field(ge=0)
-    station_status: str
+    station_status: str = ""
+
+    @field_validator("station_status", mode="before")
+    @classmethod
+    def _coerce_missing_station_status(cls, value: object) -> object:
+        # Blank CSV cells arrive as NaN. Keep them empty so they are not AVAILABLE.
+        if _is_missing_csv_value(value):
+            return ""
+        return value
 
     @field_validator("battery_id", "chemistry", "station_status")
     @classmethod
