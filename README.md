@@ -34,6 +34,7 @@ pip install -e ".[dev]"
 ```bash
 battery-allocation run --sample          # run the pipeline on the bundled dataset
 battery-allocation run --sample --skip-viz
+# --sample reads repo data/ when present, otherwise the CSVs packaged in the installed wheel
 battery-allocation serve                 # API on :8000, interactive docs at /docs
 ```
 

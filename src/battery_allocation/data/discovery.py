@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import re
+from importlib.resources import files as resource_files
 from pathlib import Path
 
 from battery_allocation.data.spreadsheet import is_supported_data_file
 
 SAMPLE_BATTERY = "Problem_1_Battery_Fleet_200_Packs.csv"
 SAMPLE_VEHICLE = "Problem_1_Vehicle_Demand_50_Requests.csv"
+PACKAGE_RESOURCE_DIR = "resources"
 
 BATTERY_HINTS = ("battery", "fleet", "pack")
 VEHICLE_HINTS = ("vehicle", "demand", "request")
@@ -91,12 +93,42 @@ def guess_vehicle_files(project_root: Path) -> list[Path]:
     return [f for f, s in sorted(scored, key=lambda x: (-x[1], x[0].name)) if s > 0]
 
 
+def packaged_resource_path(*parts: str) -> Path | None:
+    """Return an on-disk path for a file shipped inside the installed package."""
+    try:
+        traversable = resource_files("battery_allocation").joinpath(PACKAGE_RESOURCE_DIR, *parts)
+    except (ModuleNotFoundError, TypeError, AttributeError, FileNotFoundError):
+        return None
+    candidate = Path(str(traversable))
+    return candidate if candidate.is_file() else None
+
+
+def packaged_config_dir() -> Path | None:
+    """Directory of YAML config files bundled in the wheel, if present."""
+    try:
+        traversable = resource_files("battery_allocation").joinpath(PACKAGE_RESOURCE_DIR, "config")
+    except (ModuleNotFoundError, TypeError, AttributeError, FileNotFoundError):
+        return None
+    candidate = Path(str(traversable))
+    if candidate.is_dir() and (candidate / "thresholds.yaml").is_file():
+        return candidate
+    return None
+
+
+def _sample_path(project_root: Path, filename: str) -> Path:
+    local = project_root / "data" / filename
+    if local.is_file():
+        return local
+    packaged = packaged_resource_path(filename)
+    return packaged if packaged is not None else local
+
+
 def sample_battery_path(project_root: Path) -> Path:
-    return project_root / "data" / SAMPLE_BATTERY
+    return _sample_path(project_root, SAMPLE_BATTERY)
 
 
 def sample_vehicle_path(project_root: Path) -> Path:
-    return project_root / "data" / SAMPLE_VEHICLE
+    return _sample_path(project_root, SAMPLE_VEHICLE)
 
 
 def resolve_data_file(

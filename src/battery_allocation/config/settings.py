@@ -17,7 +17,8 @@ def _project_root() -> Path:
         for path in (start, *start.parents):
             if (path / "pyproject.toml").is_file() and (path / "data").is_dir():
                 return path
-    return Path(__file__).resolve().parents[3]
+    # Installed wheel: no repo checkout. Use the working directory for outputs/config overrides.
+    return Path.cwd()
 
 
 class ThresholdConfig:
@@ -85,7 +86,15 @@ class Settings(BaseSettings):
         return Path(value)
 
     def resolved_config_dir(self) -> Path:
-        return self.config_dir or self.project_root / "config"
+        if self.config_dir is not None:
+            return self.config_dir
+        repo_config = self.project_root / "config"
+        if (repo_config / "thresholds.yaml").is_file():
+            return repo_config
+        from battery_allocation.data.discovery import packaged_config_dir
+
+        packaged = packaged_config_dir()
+        return packaged if packaged is not None else repo_config
 
     def resolved_battery_csv(self) -> Path:
         from battery_allocation.data.discovery import resolve_data_file

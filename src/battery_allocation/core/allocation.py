@@ -18,7 +18,8 @@ def _battery_meets_request(
     request: VehicleRequest,
 ) -> bool:
     return (
-        is_allocatable(classification)
+        battery.is_station_available
+        and is_allocatable(classification, battery)
         and battery.state_of_charge_percent >= request.minimum_acceptable_soc_percent
         and battery.estimated_available_energy_kwh >= request.required_energy_kwh
     )

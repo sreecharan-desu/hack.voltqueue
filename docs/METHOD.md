@@ -10,11 +10,11 @@ Each battery is assigned **exactly one** category:
 
 | Category | Criteria (configurable in `config/thresholds.yaml`) |
 |----------|------------------------------------------------------|
-| **Unsafe / Quarantine** | Station `REVIEW/QUARANTINE`, or SOH/temp/resistance/imbalance/24h-temp beyond unsafe thresholds |
-| **Degraded but Usable** | Not unsafe, but SOH/resistance/imbalance/cycles exceed degraded thresholds |
-| **Safe and Available** | All parameters within safe limits |
+| **Unsafe / Quarantine** | Station `REVIEW/QUARANTINE` (whitespace-insensitive, including `REVIEW / QUARANTINE`), any other station status that is not `AVAILABLE`, or SOH/temp/resistance/imbalance/24h-temp beyond unsafe thresholds |
+| **Degraded but Usable** | Station `AVAILABLE`, not unsafe, but SOH/resistance/imbalance/cycles exceed degraded thresholds |
+| **Safe and Available** | Station `AVAILABLE` and all parameters within safe limits |
 
-Unsafe batteries are **never** allocated.
+Unsafe batteries are **never** allocated. Allocation fails closed: only an explicitly `AVAILABLE`, safe pack may be assigned.
 
 ## Suitability Score (0–100)
 
@@ -32,6 +32,7 @@ Composite from five health parameters:
 
 1. Sort requests by priority (Critical → High → Normal), then arrival time.
 2. For each request, build eligible batteries:
+   - Station status is `AVAILABLE`
    - Not unsafe
    - SOC ≥ vehicle minimum
    - Available energy ≥ required trip energy
@@ -45,6 +46,10 @@ Process requests in arrival order; assign highest-SOC eligible unused battery.
 ## Energy model
 
 Required energy = `range_km × vehicle_kWh_per_km × load_multiplier` (from YAML config).
+
+## Wait time
+
+`maximum_wait_time_min` is loaded and stored on each vehicle request. The current run is an **offline batch**: it ranks and assigns packs for the whole request set at once and does **not** enforce wait deadlines or simulate clock time.
 
 ## Onsite twist (30%)
 
@@ -64,6 +69,10 @@ Every run verifies:
 2. No duplicate battery assignments
 3. One battery max per vehicle
 4. SOC minimum satisfied
+5. Available energy meets the request requirement
+6. Every request has an allocation record
+7. The served flag matches whether a battery was assigned
+8. Allocated packs have station status `AVAILABLE`
 
 ## Comparison metrics
 

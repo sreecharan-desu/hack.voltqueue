@@ -47,6 +47,17 @@ def test_resolve_use_sample(project_root: Path):
     assert vehicle.exists()
 
 
+def test_sample_path_falls_back_to_missing_local_file(tmp_path: Path):
+    from battery_allocation.data.discovery import sample_battery_path, sample_vehicle_path
+
+    battery = sample_battery_path(tmp_path)
+    vehicle = sample_vehicle_path(tmp_path)
+    # Without a repo data/ tree the helper still returns a concrete path for the error message
+    # or a packaged resource when the wheel has been installed with sample data.
+    assert battery.name == "Problem_1_Battery_Fleet_200_Packs.csv"
+    assert vehicle.name == "Problem_1_Vehicle_Demand_50_Requests.csv"
+
+
 def test_save_and_load_user_config(tmp_path: Path):
     battery = tmp_path / "b.csv"
     vehicle = tmp_path / "v.csv"

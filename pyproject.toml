@@ -57,6 +57,14 @@ Repository = "https://github.com/sreecharan-desu/siemens-battery-allocation"
 [tool.hatch.build.targets.wheel]
 packages = ["src/battery_allocation"]
 
+# Sample CSVs and YAML stay in the repo data/ and config/ trees; the wheel copies them
+# into battery_allocation/resources so --sample works from any working directory.
+[tool.hatch.build.targets.wheel.force-include]
+"data/Problem_1_Battery_Fleet_200_Packs.csv" = "battery_allocation/resources/Problem_1_Battery_Fleet_200_Packs.csv"
+"data/Problem_1_Vehicle_Demand_50_Requests.csv" = "battery_allocation/resources/Problem_1_Vehicle_Demand_50_Requests.csv"
+"config/thresholds.yaml" = "battery_allocation/resources/config/thresholds.yaml"
+"config/default.yaml" = "battery_allocation/resources/config/default.yaml"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

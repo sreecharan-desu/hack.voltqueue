@@ -14,10 +14,12 @@ def classify_battery(
     """Classify a battery into exactly one category."""
     t = thresholds or get_thresholds()
     reasons: list[str] = []
-    status = battery.station_status.strip().upper()
 
-    if status == "REVIEW/QUARANTINE":
+    if battery.is_review_quarantine:
         reasons.append("Station status: REVIEW/QUARANTINE")
+    elif not battery.is_station_available:
+        label = battery.station_status.strip() or "<empty>"
+        reasons.append(f"Station status is not AVAILABLE: {label}")
     if battery.state_of_health_percent < t.unsafe_soh:
         reasons.append(f"SOH below {t.unsafe_soh}%")
     if battery.temperature_c > t.unsafe_temp:
@@ -71,5 +73,11 @@ def classify_fleet(
     return {b.battery_id: classify_battery(b, thresholds) for b in batteries}
 
 
-def is_allocatable(classification: BatteryClassification) -> bool:
-    return classification.category != BatteryCategory.UNSAFE_QUARANTINE
+def is_allocatable(
+    classification: BatteryClassification,
+    battery: Battery | None = None,
+) -> bool:
+    """Return True only for a classified-safe pack that is explicitly station-available."""
+    if classification.category == BatteryCategory.UNSAFE_QUARANTINE:
+        return False
+    return battery is None or battery.is_station_available
