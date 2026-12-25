@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VoltQueue — station allocation</title>
+    <meta
+      name="description"
+      content="Classify light-EV battery packs and assign available packs to swap requests."
+    />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <div>
+          <p class="eyebrow">Light EV swap stations</p>
+          <h1>VoltQueue</h1>
+        </div>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/docs">API docs</a>
+          <a href="/health">Health</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <section class="intro">
+        <p class="lede">
+          VoltQueue reads the station fleet and the waiting swap requests, classifies each pack,
+          and assigns at most one available battery to each vehicle. Critical and high-priority
+          requests are considered first. A pack is assigned only when its station status is
+          <code>AVAILABLE</code>.
+        </p>
+        <p class="note">
+          Classification uses published health rules, not a trained model file. The sample station
+          in this deployment holds 200 packs and 50 requests.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="station-heading">
+        <div class="panel-head">
+          <h2 id="station-heading">Station snapshot</h2>
+          <p id="snapshot-status" class="status" role="status">Loading station data…</p>
+        </div>
+        <div id="snapshot-error" class="banner banner-error" hidden></div>
+        <div id="snapshot-empty" class="empty" hidden>
+          <p>No station data is available. Confirm the sample CSV files are present, then refresh.</p>
+        </div>
+        <div id="snapshot-grid" class="stat-grid" hidden></div>
+      </section>
+
+      <section class="panel" aria-labelledby="run-heading">
+        <div class="panel-head">
+          <h2 id="run-heading">Run allocation</h2>
+          <p class="status">Uses the sample fleet and request list shipped with this service.</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="run-btn" class="btn">Run sample allocation</button>
+          <button type="button" id="reset-btn" class="btn btn-quiet" hidden>Clear results</button>
+        </div>
+        <div id="run-error" class="banner banner-error" hidden></div>
+        <div id="run-empty" class="empty">
+          <p>
+            No allocation has been run in this session. Run the sample station to compare
+            priority-aware assignment with highest state-of-charge first.
+          </p>
+        </div>
+        <div id="run-results" hidden>
+          <div id="metrics-grid" class="stat-grid"></div>
+          <div class="compare" id="compare-block"></div>
+          <h3>Proposed assignments</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Request</th>
+                  <th scope="col">Battery</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="alloc-body"></tbody>
+            </table>
+          </div>
+          <div id="alloc-empty" class="empty" hidden>
+            <p>The run finished, but no assignment rows were returned.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>VoltQueue · college project · sample data only · no secrets required</p>
+      </div>
+    </footer>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

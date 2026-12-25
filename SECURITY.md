@@ -10,7 +10,7 @@
 ## Reporting a vulnerability
 
 Please don't open a public issue for security problems. Report them privately with
-[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/voltqueue/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/hack.voltqueue/security/advisories/new).
 
 Include the VoltQueue and Python versions, steps to reproduce, and the impact you see. You should get a reply
 within a week, and we'll keep you posted while a fix is prepared.

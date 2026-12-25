@@ -39,12 +39,21 @@ class PipelineRequest(BaseModel):
     twist: TwistRequest | None = None
 
 
+class AllocationRow(BaseModel):
+    request_id: str
+    battery_id: str | None = None
+    served: bool
+    reason: str = ""
+
+
 class PipelineResponse(BaseModel):
     success: bool
     proposed_metrics: dict[str, Any]
     baseline_metrics: dict[str, Any]
     output_paths: list[str]
     violations: list[str] = Field(default_factory=list)
+    proposed_allocations: list[AllocationRow] = Field(default_factory=list)
+    baseline_allocations: list[AllocationRow] = Field(default_factory=list)
 
 
 def _has_symlink_under(path: Path, allowed: Path) -> bool:
@@ -121,6 +130,11 @@ def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="The allocation run could not write its output files.",
+        ) from exc
 
     return PipelineResponse(
         success=True,
@@ -128,7 +142,55 @@ def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
         baseline_metrics=result.baseline_metrics,
         output_paths=result.output_paths,
         violations=result.violations_proposed + result.violations_baseline,
+        proposed_allocations=[
+            AllocationRow(
+                request_id=row.request_id,
+                battery_id=row.battery_id,
+                served=row.served,
+                reason=row.reason,
+            )
+            for row in result.proposed_allocations
+        ],
+        baseline_allocations=[
+            AllocationRow(
+                request_id=row.request_id,
+                battery_id=row.battery_id,
+                served=row.served,
+                reason=row.reason,
+            )
+            for row in result.baseline_allocations
+        ],
     )
+
+
+@router.get("/station/snapshot")
+def station_snapshot() -> dict[str, Any]:
+    """Fleet and demand counts for the operator console."""
+    try:
+        batteries = load_batteries()
+        requests = load_vehicle_requests()
+    except DataLoadError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    classifications = classify_fleet(batteries)
+    by_category: dict[str, int] = {}
+    for cls in classifications.values():
+        by_category[cls.category.value] = by_category.get(cls.category.value, 0) + 1
+
+    by_priority: dict[str, int] = {}
+    for req in requests:
+        by_priority[req.priority.value] = by_priority.get(req.priority.value, 0) + 1
+
+    available = sum(1 for battery in batteries if battery.is_station_available)
+    return {
+        "total_batteries": len(batteries),
+        "available_batteries": available,
+        "total_requests": len(requests),
+        "by_category": by_category,
+        "by_priority": by_priority,
+        "classification": "rule-based",
+        "model_artifact": None,
+    }
 
 
 @router.get("/classifications/summary")

@@ -22,15 +22,27 @@ from battery_allocation.pipeline.exporters import (
     export_quarantine_report,
 )
 from battery_allocation.reporting.metrics import compute_metrics, verify_allocations
-from battery_allocation.reporting.visualization import generate_all_visualizations
 
 logger = logging.getLogger(__name__)
 
 
+def _writable_dir(preferred: Path, fallback: Path) -> Path:
+    """Return ``preferred`` when it can be created and written; otherwise ``fallback``."""
+    try:
+        preferred.mkdir(parents=True, exist_ok=True)
+        probe = preferred / ".write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return preferred
+    except OSError:
+        fallback.mkdir(parents=True, exist_ok=True)
+        logger.warning("Directory %s is not writable; using %s", preferred, fallback)
+        return fallback
+
+
 def _configure_matplotlib() -> None:
     settings = get_settings()
-    mpl_dir = settings.resolved_mpl_config_dir()
-    mpl_dir.mkdir(parents=True, exist_ok=True)
+    mpl_dir = _writable_dir(settings.resolved_mpl_config_dir(), Path("/tmp/matplotlib"))
     os.environ.setdefault("MPLCONFIGDIR", str(mpl_dir))
 
 
@@ -46,8 +58,8 @@ def run_pipeline(
     pipeline_cfg = get_pipeline_config().get("pipeline", {})
     reporting_cfg = get_pipeline_config().get("reporting", {})
 
-    out = output_dir or settings.resolved_output_dir()
-    out.mkdir(parents=True, exist_ok=True)
+    preferred_out = output_dir or settings.resolved_output_dir()
+    out = _writable_dir(preferred_out, Path("/tmp/voltqueue-outputs"))
 
     batteries = load_batteries(battery_csv)
     requests = load_vehicle_requests(vehicle_csv)
@@ -92,6 +104,8 @@ def run_pipeline(
 
     generate_viz = not skip_visualizations and pipeline_cfg.get("generate_visualizations", True)
     if generate_viz:
+        from battery_allocation.reporting.visualization import generate_all_visualizations
+
         viz_paths = generate_all_visualizations(
             classifications,
             proposed,

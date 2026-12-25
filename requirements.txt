@@ -1,3 +1,5 @@
+# Runtime dependencies for Vercel and `pip install -r requirements.txt`.
+# The application package lives in src/; app.py adds that directory to sys.path.
 fastapi>=0.115.0
 matplotlib>=3.8.0
 openpyxl>=3.1.0
@@ -5,7 +7,4 @@ pandas>=2.1.0
 pydantic>=2.5.0
 pydantic-settings>=2.1.0
 pyyaml>=6.0.0
-rich>=13.0.0
-typer>=0.12.0
-uvicorn[standard]>=0.27.0
--e .
+uvicorn>=0.27.0

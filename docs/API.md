@@ -2,6 +2,14 @@
 
 Base URL: `http://localhost:8000`
 
+## `GET /`
+
+Operator console (HTML). Use this path after a Vercel deploy. It is a page, not a JSON 404.
+
+## `GET /station/snapshot`
+
+Fleet and demand counts for the operator console, including classification totals, available packs, and request priorities.
+
 ## `GET /health`
 
 Health check for load balancers and Docker.
@@ -49,9 +57,13 @@ All fields are optional; defaults resolve from config and project paths.
   "proposed_metrics": { ... },
   "baseline_metrics": { ... },
   "output_paths": ["outputs/battery_classifications.csv", ...],
-  "violations": []
+  "violations": [],
+  "proposed_allocations": [{"request_id": "...", "battery_id": "...", "served": true, "reason": "..."}],
+  "baseline_allocations": [{"request_id": "...", "battery_id": "...", "served": true, "reason": "..."}]
 }
 ```
+
+On Vercel, files listed in `output_paths` are written under `/tmp` because the Function filesystem is read-only. The JSON metrics and allocation rows are the durable result of the request.
 
 ## Start server
 
@@ -62,3 +74,5 @@ battery-allocation serve --host 0.0.0.0 --port 8000
 ## OpenAPI
 
 Interactive docs: `http://localhost:8000/docs`
+
+Operator console: `http://localhost:8000/`
