@@ -54,6 +54,7 @@
 | Batch CLI | `battery-allocation run` | Competition submission, offline analysis |
 | API | `battery-allocation serve` | Station controller integration |
 | Docker | `docker run` | Containerized pilot deployment |
+| Vercel | `app.py` | Serverless operator console and API |
 
 ## Configuration
 

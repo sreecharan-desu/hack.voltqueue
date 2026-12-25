@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 - A blank CSV `station_status` is no longer rejected at ingest. Pandas reads the empty cell as NaN; the loader now keeps that pack and treats the status as empty, not `AVAILABLE`.
 - Unavailable, blank, charging, maintenance, and unknown station statuses stay unallocated.
+- `GET /` now serves the operator console instead of a JSON 404.
+- Pipeline runs on Vercel write outputs under `/tmp` because the Function filesystem is read-only.
+- README clone instructions now point at `hack.voltqueue`.
+
+### Added
+- Operator console at `/` with station snapshot, sample allocation, and empty and error states.
+- `GET /station/snapshot` for fleet and demand counts.
+- `vercel.json`, a slim `requirements.txt`, and documented Vercel project settings.
 
 ### Added
 - Open-source project files: contributing guide, security policy, code of conduct, and this changelog.
@@ -35,6 +43,6 @@ Initial public release of the Siemens IMechE battery allocation system.
 - CI: ruff, mypy, and pytest with coverage at or above 80%.
 - Config-driven thresholds and onsite twist support.
 
-[Unreleased]: https://github.com/sreecharan-desu/voltqueue/compare/v1.0.0...HEAD
-[1.2.1]: https://github.com/sreecharan-desu/voltqueue/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/sreecharan-desu/voltqueue/releases/tag/v1.0.0
+[Unreleased]: https://github.com/sreecharan-desu/hack.voltqueue/compare/v1.0.0...HEAD
+[1.2.1]: https://github.com/sreecharan-desu/hack.voltqueue/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/sreecharan-desu/hack.voltqueue/releases/tag/v1.0.0

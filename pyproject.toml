@@ -51,8 +51,11 @@ dev = [
 battery-allocation = "battery_allocation.cli.main:run_cli"
 
 [project.urls]
-Documentation = "https://github.com/sreecharan-desu/voltqueue#readme"
-Repository = "https://github.com/sreecharan-desu/voltqueue"
+Documentation = "https://github.com/sreecharan-desu/hack.voltqueue#readme"
+Repository = "https://github.com/sreecharan-desu/hack.voltqueue"
+
+[tool.vercel]
+entrypoint = "app:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/battery_allocation"]
@@ -64,6 +67,10 @@ packages = ["src/battery_allocation"]
 "data/Problem_1_Vehicle_Demand_50_Requests.csv" = "battery_allocation/resources/Problem_1_Vehicle_Demand_50_Requests.csv"
 "config/thresholds.yaml" = "battery_allocation/resources/config/thresholds.yaml"
 "config/default.yaml" = "battery_allocation/resources/config/default.yaml"
+"src/battery_allocation/api/web/index.html" = "battery_allocation/api/web/index.html"
+"src/battery_allocation/api/web/app.css" = "battery_allocation/api/web/app.css"
+"src/battery_allocation/api/web/app.js" = "battery_allocation/api/web/app.js"
+"src/battery_allocation/api/web/favicon.svg" = "battery_allocation/api/web/favicon.svg"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -88,6 +95,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"app.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.13"

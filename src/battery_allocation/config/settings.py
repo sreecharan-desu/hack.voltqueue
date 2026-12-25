@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,11 @@ from typing import Any
 import yaml
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def is_serverless() -> bool:
+    """True on Vercel and similar hosts with a read-only application directory."""
+    return bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
 
 
 def _project_root() -> Path:
@@ -109,10 +115,18 @@ class Settings(BaseSettings):
         return resolve_data_file(self.project_root, "vehicle")
 
     def resolved_output_dir(self) -> Path:
-        return self.output_dir or self.project_root / "outputs"
+        if self.output_dir is not None:
+            return self.output_dir
+        if is_serverless():
+            return Path("/tmp/voltqueue-outputs")
+        return self.project_root / "outputs"
 
     def resolved_mpl_config_dir(self) -> Path:
-        return self.mpl_config_dir or self.project_root / ".matplotlib"
+        if self.mpl_config_dir is not None:
+            return self.mpl_config_dir
+        if is_serverless():
+            return Path("/tmp/matplotlib")
+        return self.project_root / ".matplotlib"
 
 
 @lru_cache

@@ -13,7 +13,7 @@ Please do not attach production fleet data. Reproduce with a small synthetic CSV
 Needs Python 3.11 or later. No API keys or production secrets are required.
 
 ```bash
-git clone https://github.com/sreecharan-desu/voltqueue.git && cd voltqueue
+git clone https://github.com/sreecharan-desu/hack.voltqueue.git && cd hack.voltqueue
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
