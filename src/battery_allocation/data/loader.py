@@ -17,18 +17,32 @@ from battery_allocation.data.spreadsheet import read_spreadsheet
 logger = logging.getLogger(__name__)
 
 BATTERY_COLUMNS = [
-    "battery_id", "chemistry", "nominal_voltage_V", "rated_capacity_Ah",
-    "state_of_charge_percent", "state_of_health_percent", "temperature_C",
-    "internal_resistance_mOhm", "cycle_count", "age_years",
-    "cell_voltage_imbalance_mV", "max_temperature_last_24h_C",
-    "estimated_available_energy_kWh", "station_status",
+    "battery_id",
+    "chemistry",
+    "nominal_voltage_V",
+    "rated_capacity_Ah",
+    "state_of_charge_percent",
+    "state_of_health_percent",
+    "temperature_C",
+    "internal_resistance_mOhm",
+    "cycle_count",
+    "age_years",
+    "cell_voltage_imbalance_mV",
+    "max_temperature_last_24h_C",
+    "estimated_available_energy_kWh",
+    "station_status",
 ]
 # station_status may be blank or absent; those packs load and stay unallocated.
 REQUIRED_BATTERY_COLUMNS = [c for c in BATTERY_COLUMNS if c != "station_status"]
 
 VEHICLE_COLUMNS = [
-    "request_id", "arrival_time", "vehicle_type", "required_range_km",
-    "load_category", "priority", "minimum_acceptable_SOC_percent",
+    "request_id",
+    "arrival_time",
+    "vehicle_type",
+    "required_range_km",
+    "load_category",
+    "priority",
+    "minimum_acceptable_SOC_percent",
     "maximum_wait_time_min",
 ]
 

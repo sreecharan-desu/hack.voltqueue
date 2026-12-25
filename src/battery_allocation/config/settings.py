@@ -46,9 +46,7 @@ class ThresholdConfig:
                 },
             )
         )
-        self.load_multipliers = dict(
-            data.get("load_multipliers", {"Light": 1.0, "Medium": 1.1, "Heavy": 1.2})
-        )
+        self.load_multipliers = dict(data.get("load_multipliers", {"Light": 1.0, "Medium": 1.1, "Heavy": 1.2}))
 
 
 class Settings(BaseSettings):

@@ -32,13 +32,9 @@ def apply_twist_filters(
     """Filter inputs according to twist rules before allocation."""
     filtered_batteries = batteries
     if twist.min_soh_percent is not None:
-        filtered_batteries = [
-            b for b in filtered_batteries if b.state_of_health_percent >= twist.min_soh_percent
-        ]
+        filtered_batteries = [b for b in filtered_batteries if b.state_of_health_percent >= twist.min_soh_percent]
     if twist.max_temperature_c is not None:
-        filtered_batteries = [
-            b for b in filtered_batteries if b.temperature_c <= twist.max_temperature_c
-        ]
+        filtered_batteries = [b for b in filtered_batteries if b.temperature_c <= twist.max_temperature_c]
     if twist.exclude_degraded:
         filtered_batteries = [
             b for b in filtered_batteries if classify_battery(b).category != BatteryCategory.DEGRADED_USABLE

@@ -22,9 +22,7 @@ class VehiclePriority(StrEnum):
 
     @property
     def weight(self) -> int:
-        return {VehiclePriority.CRITICAL: 3, VehiclePriority.HIGH: 2, VehiclePriority.NORMAL: 1}[
-            self
-        ]
+        return {VehiclePriority.CRITICAL: 3, VehiclePriority.HIGH: 2, VehiclePriority.NORMAL: 1}[self]
 
 
 @dataclass(frozen=True)
