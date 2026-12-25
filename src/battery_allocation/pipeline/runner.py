@@ -85,12 +85,8 @@ def run_pipeline(
                 logger.error("  %s", v)
             raise RuntimeError("Allocation constraint verification failed")
 
-    proposed_metrics = compute_metrics(
-        "Priority-Suitability", proposed, batteries, requests, classifications
-    )
-    baseline_metrics = compute_metrics(
-        "Highest-SoC-First", baseline, batteries, requests, classifications
-    )
+    proposed_metrics = compute_metrics("Priority-Suitability", proposed, batteries, requests, classifications)
+    baseline_metrics = compute_metrics("Highest-SoC-First", baseline, batteries, requests, classifications)
     metrics_path = export_metrics_report(proposed_metrics, baseline_metrics, out)
     output_paths.append(str(metrics_path))
 

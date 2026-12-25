@@ -49,20 +49,13 @@ def compute_metrics(
     served = [a for a in allocations if a.served and a.battery_id]
     unserved = [a for a in allocations if not a.served]
 
-    high_critical_requests = [
-        r for r in requests if r.priority in (VehiclePriority.HIGH, VehiclePriority.CRITICAL)
-    ]
+    high_critical_requests = [r for r in requests if r.priority in (VehiclePriority.HIGH, VehiclePriority.CRITICAL)]
     high_critical_served = sum(
         1
         for a in allocations
-        if a.served
-        and request_map[a.request_id].priority in (VehiclePriority.HIGH, VehiclePriority.CRITICAL)
+        if a.served and request_map[a.request_id].priority in (VehiclePriority.HIGH, VehiclePriority.CRITICAL)
     )
-    high_critical_pct = (
-        (high_critical_served / len(high_critical_requests) * 100.0)
-        if high_critical_requests
-        else 0.0
-    )
+    high_critical_pct = (high_critical_served / len(high_critical_requests) * 100.0) if high_critical_requests else 0.0
 
     unsafe_count = 0
     soh_values: list[float] = []
@@ -85,9 +78,7 @@ def compute_metrics(
         high_critical_served_pct=high_critical_pct,
         unsafe_allocations=unsafe_count,
         avg_soh_allocated=sum(soh_values) / len(soh_values) if soh_values else 0.0,
-        avg_suitability_score=sum(suitability_values) / len(suitability_values)
-        if suitability_values
-        else 0.0,
+        avg_suitability_score=sum(suitability_values) / len(suitability_values) if suitability_values else 0.0,
     )
 
 
@@ -117,9 +108,7 @@ def verify_allocations(
         if alloc.served and not alloc.battery_id:
             violations.append(f"Request {alloc.request_id} marked served without a battery")
         if not alloc.served and alloc.battery_id:
-            violations.append(
-                f"Request {alloc.request_id} marked unserved but assigned battery {alloc.battery_id}"
-            )
+            violations.append(f"Request {alloc.request_id} marked unserved but assigned battery {alloc.battery_id}")
 
         if alloc.served and alloc.battery_id:
             if alloc.battery_id in used_batteries:
@@ -131,32 +120,22 @@ def verify_allocations(
 
             battery = battery_map.get(alloc.battery_id)
             if battery is None:
-                violations.append(
-                    f"Allocation for {alloc.request_id} references unknown battery {alloc.battery_id}"
-                )
+                violations.append(f"Allocation for {alloc.request_id} references unknown battery {alloc.battery_id}")
                 continue
 
             cls = classifications.get(alloc.battery_id)
             if cls is None or not is_allocatable(cls, battery):
-                violations.append(
-                    f"Unsafe battery {alloc.battery_id} allocated to {alloc.request_id}"
-                )
+                violations.append(f"Unsafe battery {alloc.battery_id} allocated to {alloc.request_id}")
             if not battery.is_station_available:
-                violations.append(
-                    f"Unavailable battery {alloc.battery_id} allocated to {alloc.request_id}"
-                )
+                violations.append(f"Unavailable battery {alloc.battery_id} allocated to {alloc.request_id}")
 
             request = request_map.get(alloc.request_id)
             if request is None:
                 continue
             if battery.state_of_charge_percent < request.minimum_acceptable_soc_percent:
-                violations.append(
-                    f"Battery {alloc.battery_id} SOC below minimum for {alloc.request_id}"
-                )
+                violations.append(f"Battery {alloc.battery_id} SOC below minimum for {alloc.request_id}")
             if battery.estimated_available_energy_kwh < request.required_energy_kwh:
-                violations.append(
-                    f"Battery {alloc.battery_id} energy below requirement for {alloc.request_id}"
-                )
+                violations.append(f"Battery {alloc.battery_id} energy below requirement for {alloc.request_id}")
 
     for request in requests:
         if request.request_id not in seen_requests:

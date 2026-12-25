@@ -169,9 +169,7 @@ def resolve_data_file(
     if sample.exists():
         return sample
 
-    raise FileNotFoundError(
-        f"No {kind} data file found. Upload one with: battery-allocation upload <file>"
-    )
+    raise FileNotFoundError(f"No {kind} data file found. Upload one with: battery-allocation upload <file>")
 
 
 def copy_upload(src: Path, project_root: Path) -> Path:

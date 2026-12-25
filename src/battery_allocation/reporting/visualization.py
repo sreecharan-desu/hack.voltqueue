@@ -82,10 +82,7 @@ def plot_quarantine_batteries(
     output_dir: Path,
 ) -> Path:
     _ensure_output_dir(output_dir)
-    unsafe = [
-        c for c in classifications.values()
-        if c.category == BatteryCategory.UNSAFE_QUARANTINE
-    ]
+    unsafe = [c for c in classifications.values() if c.category == BatteryCategory.UNSAFE_QUARANTINE]
     ids = [c.battery_id for c in unsafe]
     scores = [c.suitability_score for c in unsafe]
 
