@@ -1,5 +1,7 @@
 # VoltQueue
 
+This is a college project: EV battery classification and swap allocation over CSV files.
+
 [![CI](https://github.com/sreecharan-desu/voltqueue/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/voltqueue/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
