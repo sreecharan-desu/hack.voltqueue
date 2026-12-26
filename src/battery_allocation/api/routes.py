@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import threading
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,11 @@ from battery_allocation.data.loader import DataLoadError, load_batteries, load_v
 from battery_allocation.pipeline.runner import run_pipeline
 
 router = APIRouter()
+
+# One pipeline at a time per instance: chart rendering uses matplotlib's global
+# state, and the endpoint is public, so work is bounded rather than stacked.
+_PIPELINE_SLOT = threading.Semaphore(1)
+PIPELINE_WAIT_SECONDS = 20.0
 
 
 class HealthResponse(BaseModel):
@@ -118,6 +125,12 @@ def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
     vehicle_csv = _confined(body.vehicle_csv, root, "data", "vehicle_csv")
     output_dir = _confined(body.output_dir, root, "outputs", "output_dir")
     twist_ctx = from_dict(body.twist.model_dump()) if body.twist else None
+    if not _PIPELINE_SLOT.acquire(timeout=PIPELINE_WAIT_SECONDS):
+        raise HTTPException(
+            status_code=503,
+            detail="The pipeline is busy. Try again shortly.",
+            headers={"Retry-After": "5"},
+        )
     try:
         result = run_pipeline(
             battery_csv=battery_csv,
@@ -125,6 +138,7 @@ def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
             output_dir=output_dir,
             twist=twist_ctx,
             skip_visualizations=body.skip_visualizations,
+            run_id=uuid.uuid4().hex,
         )
     except (DataLoadError, FileNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -135,6 +149,8 @@ def run_pipeline_endpoint(body: PipelineRequest) -> PipelineResponse:
             status_code=500,
             detail="The allocation run could not write its output files.",
         ) from exc
+    finally:
+        _PIPELINE_SLOT.release()
 
     return PipelineResponse(
         success=True,

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
+import time
 from pathlib import Path
 
 from battery_allocation.config.settings import get_pipeline_config, get_settings
@@ -25,6 +27,10 @@ from battery_allocation.reporting.metrics import compute_metrics, verify_allocat
 
 logger = logging.getLogger(__name__)
 
+# Run directories kept per output root; younger ones are never pruned.
+KEEP_RUNS = 20
+MIN_RUN_AGE_SECONDS = 600
+
 
 def _writable_dir(preferred: Path, fallback: Path) -> Path:
     """Return ``preferred`` when it can be created and written; otherwise ``fallback``."""
@@ -40,6 +46,22 @@ def _writable_dir(preferred: Path, fallback: Path) -> Path:
         return fallback
 
 
+def _prune_runs(runs: Path) -> None:
+    """Drop old run directories so repeated API calls cannot fill the disk."""
+    try:
+        dirs = sorted(
+            (d for d in runs.iterdir() if d.is_dir() and not d.is_symlink()),
+            key=lambda d: d.stat().st_mtime,
+            reverse=True,
+        )
+        cutoff = time.time() - MIN_RUN_AGE_SECONDS
+        for old in dirs[KEEP_RUNS:]:
+            if old.stat().st_mtime < cutoff:
+                shutil.rmtree(old, ignore_errors=True)
+    except OSError:
+        logger.warning("Could not prune old runs in %s", runs)
+
+
 def _configure_matplotlib() -> None:
     settings = get_settings()
     mpl_dir = _writable_dir(settings.resolved_mpl_config_dir(), Path("/tmp/matplotlib"))
@@ -52,6 +74,7 @@ def run_pipeline(
     output_dir: Path | None = None,
     twist: TwistContext | None = None,
     skip_visualizations: bool = False,
+    run_id: str | None = None,
 ) -> PipelineResult:
     _configure_matplotlib()
     settings = get_settings()
@@ -59,7 +82,13 @@ def run_pipeline(
     reporting_cfg = get_pipeline_config().get("reporting", {})
 
     preferred_out = output_dir or settings.resolved_output_dir()
-    out = _writable_dir(preferred_out, Path("/tmp/voltqueue-outputs"))
+    fallback = Path("/tmp/voltqueue-outputs")
+    if run_id:
+        # A directory per run keeps concurrent callers from overwriting each other.
+        preferred_out, fallback = preferred_out / "runs" / run_id, fallback / "runs" / run_id
+    out = _writable_dir(preferred_out, fallback)
+    if run_id:
+        _prune_runs(out.parent)
 
     batteries = load_batteries(battery_csv)
     requests = load_vehicle_requests(vehicle_csv)

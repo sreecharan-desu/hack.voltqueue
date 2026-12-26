@@ -27,3 +27,4 @@ data/uploads/*
 .vercel
 .env*
 !.env.example
+outputs/runs/

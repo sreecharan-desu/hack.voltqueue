@@ -50,13 +50,15 @@ All fields are optional; defaults resolve from config and project paths.
 
 `battery_csv` and `vehicle_csv` accept the documented project-relative paths above, or filenames relative to `data/`. Resolved paths must stay inside `data/`; symlinks and paths that escape that directory return 400. `output_dir` accepts `outputs` or a path inside `outputs/`.
 
+Each API run writes to its own folder, `<output_dir>/runs/<id>/`, so concurrent calls do not overwrite each other. Old folders are pruned past the newest 20. One pipeline runs at a time per instance; a caller that waits more than 20 seconds gets `503` with `Retry-After`.
+
 **Response**
 ```json
 {
   "success": true,
   "proposed_metrics": { ... },
   "baseline_metrics": { ... },
-  "output_paths": ["outputs/battery_classifications.csv", ...],
+  "output_paths": ["outputs/runs/<id>/battery_classifications.csv", ...],
   "violations": [],
   "proposed_allocations": [{"request_id": "...", "battery_id": "...", "served": true, "reason": "..."}],
   "baseline_allocations": [{"request_id": "...", "battery_id": "...", "served": true, "reason": "..."}]
