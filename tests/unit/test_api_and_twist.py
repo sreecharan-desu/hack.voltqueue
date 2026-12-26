@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
+from battery_allocation.api import routes
 from battery_allocation.api.app import create_app
 from battery_allocation.core.models import Battery
 from battery_allocation.core.twist import TwistContext, apply_twist_filters, from_dict
@@ -150,3 +154,24 @@ def test_loader_rejects_duplicate_ids(tmp_path, project_root):
     df.to_csv(path, index=False)
     with pytest.raises(DataLoadError, match="Duplicate battery_id"):
         load_batteries(path)
+
+
+def test_concurrent_api_runs_write_to_separate_directories():
+    client = TestClient(create_app())
+    payload = {"skip_visualizations": True}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: client.post("/pipeline/run", json=payload), range(4)))
+
+    assert [r.status_code for r in responses] == [200] * 4
+    folders = {str(Path(r.json()["output_paths"][0]).parent) for r in responses}
+    assert len(folders) == 4
+
+
+def test_pipeline_run_api_reports_busy_instead_of_stacking(monkeypatch):
+    monkeypatch.setattr(routes, "PIPELINE_WAIT_SECONDS", 0.01)
+    assert routes._PIPELINE_SLOT.acquire(blocking=False)
+    try:
+        response = TestClient(create_app()).post("/pipeline/run", json={})
+    finally:
+        routes._PIPELINE_SLOT.release()
+    assert response.status_code == 503
