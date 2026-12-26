@@ -8,14 +8,8 @@ The operator console is served at `/`. Interactive API docs are at `/docs`.
 
 Production: [https://siemens-battery-allocation.vercel.app](https://siemens-battery-allocation.vercel.app)
 
-Until [pull request 17](https://github.com/sreecharan-desu/hack.voltqueue/pull/17) is merged, production still serves the previous revision:
-
-- [https://siemens-battery-allocation.vercel.app/](https://siemens-battery-allocation.vercel.app/) returns `404` with `{"detail":"Not Found"}`.
-- [https://siemens-battery-allocation.vercel.app/docs](https://siemens-battery-allocation.vercel.app/docs) returns `200` and the Swagger UI.
-
-The GitHub homepage currently points at `https://siemens-battery-allocation.vercel.app/docs`, which matches that production status. After this change is deployed, `/` serves the operator console.
-
-The preview for this change deployed successfully and is behind Vercel Authentication: [https://siemens-battery-allocation-git-e85bda-sreecharan-desus-projects.vercel.app](https://siemens-battery-allocation-git-e85bda-sreecharan-desus-projects.vercel.app).
+- Operator console: [https://siemens-battery-allocation.vercel.app/](https://siemens-battery-allocation.vercel.app/)
+- API reference: [https://siemens-battery-allocation.vercel.app/docs](https://siemens-battery-allocation.vercel.app/docs)
 
 Method: [docs/METHOD.md](docs/METHOD.md)
 
@@ -49,7 +43,7 @@ PYTHONPATH=src uvicorn app:app --host 127.0.0.1 --port 8000
 
 ## Deploy on Vercel
 
-Production is [https://siemens-battery-allocation.vercel.app](https://siemens-battery-allocation.vercel.app). See [Live URLs](#live-urls) for the current `/` and `/docs` status.
+Production is [https://siemens-battery-allocation.vercel.app](https://siemens-battery-allocation.vercel.app).
 
 Vercel detects the FastAPI app from `app.py` (`app = create_app()`). `vercel.json` sets the function duration and excludes tests, docs, and other files the runtime does not read. There is no separate frontend build.
 

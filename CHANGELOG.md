@@ -12,7 +12,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - `GET /` now serves the operator console instead of a JSON 404.
 - Pipeline runs on Vercel write outputs under `/tmp` because the Function filesystem is read-only.
 - README clone instructions now point at `hack.voltqueue`.
-- README records the production Vercel URL, the current `/` 404 and `/docs` 200 status, and the authenticated preview URL.
+- README records the production Vercel URL along with its operator console and API reference paths.
 
 ### Added
 - Operator console at `/` with station snapshot, sample allocation, and empty and error states.
