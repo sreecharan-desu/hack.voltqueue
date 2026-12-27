@@ -1,15 +1,10 @@
 # VoltQueue
 
+*(Built for a hackathon and not maintained well enough.)*
+
 VoltQueue reads battery and vehicle CSV files, classifies each pack, and assigns packs to swap requests. Only a pack whose station status is `AVAILABLE` can be assigned. Classification is rule-based; this repository does not ship a trained model file. This is a college project.
 
 The operator console is served at `/`. Interactive API docs are at `/docs`.
-
-## Live URLs
-
-Production: [https://siemens-battery-allocation.vercel.app](https://siemens-battery-allocation.vercel.app)
-
-- Operator console: [https://siemens-battery-allocation.vercel.app/](https://siemens-battery-allocation.vercel.app/)
-- API reference: [https://siemens-battery-allocation.vercel.app/docs](https://siemens-battery-allocation.vercel.app/docs)
 
 Method: [docs/METHOD.md](docs/METHOD.md)
 
@@ -42,8 +37,6 @@ PYTHONPATH=src uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
 ## Deploy on Vercel
-
-Production is [https://siemens-battery-allocation.vercel.app](https://siemens-battery-allocation.vercel.app).
 
 Vercel detects the FastAPI app from `app.py` (`app = create_app()`). `vercel.json` sets the function duration and excludes tests, docs, and other files the runtime does not read. There is no separate frontend build.
 
