@@ -9,10 +9,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
 
@@ -23,6 +29,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install dependencies
         run: |
@@ -39,4 +47,4 @@ jobs:
         run: pytest tests/ --cov=battery_allocation --cov-report=term-missing --cov-fail-under=80
 
       - name: Run pipeline smoke test
-        run: battery-allocation run --skip-viz
+        run: battery-allocation run --sample --skip-viz
